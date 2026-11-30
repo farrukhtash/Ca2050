@@ -27,10 +27,32 @@ jobs:
           bundler-cache: true
       - name: Validate CMS config YAML
         run: ruby -ryaml -e "YAML.load_file('admin/config.yml'); puts 'admin/config.yml OK'"
-      - name: Build with Jekyll
-        run: bundle exec jekyll build --trace
+      - name: Build with Jekyll (sandbox: noindex via _config.sandbox.yml)
+        run: bundle exec jekyll build --trace --config _config.yml,_config.sandbox.yml
         env:
           JEKYLL_ENV: production
+      - name: Build production variant into _site_prod (check only, never deployed)
+        run: bundle exec jekyll build --trace --disable-disk-cache --config _config.yml,_config.prod.yml --destination _site_prod
+        env:
+          JEKYLL_ENV: production
+      - name: Check production variant (no sandbox domain, no noindex, .info only)
+        run: |
+          echo "--- grep -r ca2050.uz _site_prod (must print nothing):"
+          if grep -rl -a -i 'ca2050\.uz' _site_prod; then echo "::error::sandbox domain found in the production build"; exit 1; fi
+          echo "(empty)"
+          echo "--- sandbox noindex must NOT be in prod:"
+          if grep -rl 'noindex, nofollow' _site_prod; then echo "::error::sandbox noindex leaked into the production build"; exit 1; fi
+          echo "(none)"
+          echo "--- ca2050 hosts referenced by prod html/xml/txt (must be only ca2050.info):"
+          HOSTS=$(grep -rhoE 'https?://[A-Za-z0-9.-]*ca2050[A-Za-z0-9.-]*' _site_prod --include='*.html' --include='*.xml' --include='*.txt' | sort | uniq -c)
+          echo "$HOSTS"
+          if echo "$HOSTS" | grep -v 'https://ca2050\.info$' | grep -q .; then echo "::error::unexpected host in the production build"; exit 1; fi
+      - name: Upload production-variant _site_prod for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-prod
+          path: _site_prod
+          retention-days: 3
       - name: Upload _site for inspection (non-main branches)
         if: github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v4

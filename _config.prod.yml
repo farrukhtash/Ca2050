@@ -3,8 +3,21 @@
 # Jekyll merges config files left-to-right, so only keys listed here
 # override _config.yml — everything else (languages, collections, etc.)
 # stays exactly as defined there. GitHub Actions / GitHub Pages never
-# pass this file, so the ca2050.uz sandbox build is unaffected.
+# pass this file, so the sandbox build is unaffected (the sandbox build
+# gets _config.sandbox.yml instead, which makes it noindex).
 #
 # Cloudflare Pages build command must be:
 #   bundle exec jekyll build --config _config.yml,_config.prod.yml
 url: "https://ca2050.info"
+
+# Arrays are replaced (not merged) by a later config file, so this repeats
+# _config.yml's `exclude` list and adds CNAME: that file only belongs to the
+# GitHub Pages sandbox and must not end up in the production site.
+# Keep in sync with `exclude` in _config.yml.
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+  - .claude
+  - media/README.txt
+  - CNAME
