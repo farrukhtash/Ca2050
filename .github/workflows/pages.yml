@@ -27,15 +27,15 @@ jobs:
           bundler-cache: true
       - name: Validate CMS config YAML
         run: ruby -ryaml -e "YAML.load_file('admin/config.yml'); puts 'admin/config.yml OK'"
-      - name: Build with Jekyll (sandbox: noindex via _config.sandbox.yml)
+      - name: "Build with Jekyll (sandbox config: noindex)"
         run: bundle exec jekyll build --trace --config _config.yml,_config.sandbox.yml
         env:
           JEKYLL_ENV: production
-      - name: Build production variant into _site_prod (check only, never deployed)
+      - name: "Build production variant into _site_prod (check only, never deployed)"
         run: bundle exec jekyll build --trace --disable-disk-cache --config _config.yml,_config.prod.yml --destination _site_prod
         env:
           JEKYLL_ENV: production
-      - name: Check production variant (no sandbox domain, no noindex, .info only)
+      - name: "Check production variant (no sandbox domain, no noindex, .info only)"
         run: |
           echo "--- grep -r ca2050.uz _site_prod (must print nothing):"
           if grep -rl -a -i 'ca2050\.uz' _site_prod; then echo "::error::sandbox domain found in the production build"; exit 1; fi
